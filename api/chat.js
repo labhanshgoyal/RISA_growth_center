@@ -21,6 +21,19 @@ function limited(ip) {
   return arr.length > 20;
 }
 
+const PROVIDER = () => (process.env.ANTHROPIC_API_KEY ? 'anthropic' : process.env.OPENAI_API_KEY ? 'openai' : null);
+
+async function callOpenAI(messages) {
+  const tools = C.TOOLS.map((t) => ({ type: 'function', function: { name: t.name, description: t.description, parameters: t.input_schema } }));
+  const res = await fetch('https://api.openai.com/v1/chat/completions', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', authorization: 'Bearer ' + process.env.OPENAI_API_KEY },
+    body: JSON.stringify({ model: process.env.OPENAI_MODEL || 'gpt-4o', max_tokens: 1200, messages: [{ role: 'system', content: C.SYSTEM }].concat(messages), tools }),
+  });
+  if (!res.ok) throw new Error('openai ' + res.status + ' ' + (await res.text()).slice(0, 200));
+  return (await res.json()).choices[0].message;
+}
+
 async function callModel(messages) {
   const res = await fetch('https://api.anthropic.com/v1/messages', {
     method: 'POST',
@@ -34,7 +47,7 @@ async function callModel(messages) {
 module.exports = async (req, res) => {
   res.setHeader('content-type', 'application/json');
   if (req.method !== 'POST') return res.status(405).end(JSON.stringify({ error: 'POST only' }));
-  if (!process.env.ANTHROPIC_API_KEY) return res.status(200).end(JSON.stringify({ fallback: true, reason: 'ANTHROPIC_API_KEY not set' }));
+  if (!PROVIDER()) return res.status(200).end(JSON.stringify({ fallback: true, reason: 'No ANTHROPIC_API_KEY or OPENAI_API_KEY set' }));
   const ip = (req.headers['x-forwarded-for'] || '').split(',')[0] || 'x';
   if (limited(ip)) return res.status(429).end(JSON.stringify({ error: 'Too many requests, wait a minute.' }));
   try {
@@ -50,18 +63,34 @@ module.exports = async (req, res) => {
     const convo = msgs.slice();
     const trace = [];
     let reply = '';
-    for (let i = 0; i < 7; i++) {
-      const out = await callModel(convo);
-      const uses = (out.content || []).filter((b) => b.type === 'tool_use');
-      reply = (out.content || []).filter((b) => b.type === 'text').map((b) => b.text).join('\n').trim();
-      if (!uses.length) break;
-      convo.push({ role: 'assistant', content: out.content });
-      const results = uses.map((u) => {
-        const r = C.execTool(u.name, u.input, ctx);
-        trace.push({ tool: u.name, input: u.input });
-        return { type: 'tool_result', tool_use_id: u.id, content: JSON.stringify(r).slice(0, 14000) };
-      });
-      convo.push({ role: 'user', content: results });
+    if (PROVIDER() === 'openai') {
+      for (let i = 0; i < 7; i++) {
+        const m = await callOpenAI(convo);
+        reply = (m.content || '').trim();
+        if (!m.tool_calls || !m.tool_calls.length) break;
+        convo.push({ role: 'assistant', content: m.content || null, tool_calls: m.tool_calls });
+        for (const tc of m.tool_calls) {
+          let input = {};
+          try { input = JSON.parse(tc.function.arguments || '{}'); } catch (e) { /* empty input */ }
+          const r = C.execTool(tc.function.name, input, ctx);
+          trace.push({ tool: tc.function.name, input });
+          convo.push({ role: 'tool', tool_call_id: tc.id, content: JSON.stringify(r).slice(0, 14000) });
+        }
+      }
+    } else {
+      for (let i = 0; i < 7; i++) {
+        const out = await callModel(convo);
+        const uses = (out.content || []).filter((b) => b.type === 'tool_use');
+        reply = (out.content || []).filter((b) => b.type === 'text').map((b) => b.text).join('\n').trim();
+        if (!uses.length) break;
+        convo.push({ role: 'assistant', content: out.content });
+        const results = uses.map((u) => {
+          const r = C.execTool(u.name, u.input, ctx);
+          trace.push({ tool: u.name, input: u.input });
+          return { type: 'tool_result', tool_use_id: u.id, content: JSON.stringify(r).slice(0, 14000) };
+        });
+        convo.push({ role: 'user', content: results });
+      }
     }
     res.status(200).end(JSON.stringify({ reply: reply || 'I could not produce an answer.', proposals: ctx.proposals, trace }));
   } catch (e) {
