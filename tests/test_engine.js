@@ -1,0 +1,30 @@
+const E=require('../public/lib/engine.js'),fs=require('fs'),assert=require('assert');
+const base=JSON.parse(fs.readFileSync(__dirname+'/../public/data.json'));
+const S=E.snapshot(base,{},'2025-04-20');
+const T=S.totals;
+let n=0;const ok=(c,m)=>{assert(c,m);n++;};
+ok(T.qualified===60,'qualified '+T.qualified);
+ok(T.confirmed===24,'confirmed');
+ok(T.confirmedValue===2240000,'value');
+ok(S.projection.cashConfirmedValue===2000000 && S.projection.inKindValue===240000,'cash/inkind');
+ok(S.dataNotes.duplicateRowsRemoved===6,'dups '+S.dataNotes.duplicateRowsRemoved);
+ok(T.outreachAttempts===370,'attempts '+T.outreachAttempts);
+const by=Object.fromEntries(S.campaigns.map(c=>[c.id,c]));
+ok(by.SC01.brandsTouched===91&&by.SC01.confirmed===0,'SC01');
+ok(by.SC02.confirmed===8&&by.SC02.confirmedValue===785000,'SC02');
+ok(by.SC04.confirmed===7&&by.SC05.confirmed===9,'SC04/5');
+ok(S.target.confirmed===28&&S.target.qualified===55,'target revised');
+// no leakage: as of 10 Mar the first target applies, later rows excluded
+const M=E.snapshot(base,{},'2025-03-10');
+ok(M.target.confirmed===20,'early target');
+ok(M.totals.confirmed<24 && M.totals.qualified<60,'asof filter '+M.totals.confirmed+' '+M.totals.qualified);
+console.log(JSON.stringify(S.funnel.map(f=>[f.stage,f.n,f.convFromPrev])));
+console.log(S.campaigns.map(c=>[c.id,c.brandsTouched,c.repliedBrands,c.meetingBrands,c.qualified,c.opps,c.proposals,c.confirmed,c.verdict.label].join(',')).join('\n'));
+console.log(S.projection, S.bottleneck.weakestStep, S.settings.stageProb);
+console.log(S.insights.map(i=>i.title+': '+i.text).join('\n'));
+// edit propagates
+const ov={oppHistory:[{history_id:'U1',opportunity_id:S.opportunities.find(o=>o.stage==='negotiating').id,stage:'partner_confirmed',proposed_value_inr:100000,confirmed_value_inr:100000,owner_name:'Riya Kapoor',owner_id:'T01',effective_at:'2025-04-20 23:59:59',brand_id:S.opportunities.find(o=>o.stage==='negotiating').brand_id,_u:1}]};
+const S2=E.snapshot(base,ov,'2025-04-20'); ok(S2.totals.confirmed===25&&S2.totals.confirmedValue===2340000,'edit propagates');
+console.log(JSON.stringify(E.query(S,{table:'campaigns',metrics:[{agg:'sum',field:'confirmed'}],group_by:['type']})), E.calc('25% * 2240000'));
+const sr=E.series(base,{},'2025-04-20'); ok(sr.length>10,'series'); console.log(sr.map(x=>x.date+':'+x.qualified+'/'+x.confirmed).join(' '));
+console.log('passed',n);

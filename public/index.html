@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CampusFest Growth Center</title>
+<style>
+:root{--bg:#f6f5fb;--surface:#fff;--ink:#191919;--ink2:#5b5b6b;--line:#e3e1ee;--brand:#5442b8;--brand2:#7462d6;--blue:#257de0;--orange:#f47230;--good:#0b7a3b;--goodbg:#e6f4ec;--warn:#9a5b00;--warnbg:#fff3dc;--bad:#b3261e;--badbg:#fde8e6;--info:#3b4a9c;--infobg:#eceffd}
+*{box-sizing:border-box}
+body{margin:0;font:14px/1.45 system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;color:var(--ink);background:var(--bg)}
+header{background:var(--surface);border-bottom:1px solid var(--line);padding:10px 20px;display:flex;gap:16px;align-items:center;flex-wrap:wrap;position:sticky;top:0;z-index:5}
+h1{font-size:17px;margin:0;color:var(--brand)}
+h1 small{display:block;font-weight:400;color:var(--ink2);font-size:12px}
+.sp{flex:1}
+label.f{font-size:12px;color:var(--ink2);display:flex;flex-direction:column;gap:2px}
+input,select,textarea,button{font:inherit}
+input,select,textarea{border:1px solid var(--line);border-radius:6px;padding:5px 8px;background:#fff;color:var(--ink)}
+button{border:1px solid var(--line);background:#fff;border-radius:6px;padding:6px 12px;cursor:pointer;color:var(--ink)}
+button:hover{border-color:var(--brand2)}
+button.p{background:var(--brand);color:#fff;border-color:var(--brand)}
+button.sm{padding:2px 8px;font-size:12px}
+button.danger{color:var(--bad)}
+.layout{display:flex;gap:16px;padding:16px 20px;align-items:flex-start}
+main{flex:1;min-width:0}
+aside{width:380px;position:sticky;top:78px;height:calc(100vh - 96px);display:flex;flex-direction:column;background:var(--surface);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+nav.tabs{display:flex;gap:4px;margin-bottom:14px;flex-wrap:wrap}
+nav.tabs button{border-radius:20px;padding:6px 14px}
+nav.tabs button.on{background:var(--brand);color:#fff;border-color:var(--brand)}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin-bottom:14px}
+.card h2{font-size:14px;margin:0 0 8px}
+.card h2 span{font-weight:400;color:var(--ink2);font-size:12px;margin-left:6px}
+.grid{display:grid;gap:14px}
+.g4{grid-template-columns:repeat(auto-fit,minmax(190px,1fr))}
+.g2{grid-template-columns:repeat(auto-fit,minmax(380px,1fr))}
+.kpi .v{font-size:26px;font-weight:700}
+.kpi .l{color:var(--ink2);font-size:12px}
+.kpi .s{font-size:12px;margin-top:2px}
+.bar{height:8px;background:#ece9f7;border-radius:4px;overflow:hidden;margin-top:6px}
+.bar i{display:block;height:100%;background:var(--blue);border-radius:4px}
+table{border-collapse:collapse;width:100%;font-size:13px}
+th{text-align:left;font-weight:600;color:var(--ink2);font-size:12px;border-bottom:1px solid var(--line);padding:6px 8px;white-space:nowrap}
+td{padding:6px 8px;border-bottom:1px solid #f0eef7;vertical-align:top}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+.tablewrap{overflow-x:auto}
+.badge{display:inline-block;border-radius:12px;padding:1px 9px;font-size:12px;font-weight:600;white-space:nowrap}
+.b-good{background:var(--goodbg);color:var(--good)}.b-warn{background:var(--warnbg);color:var(--warn)}.b-bad{background:var(--badbg);color:var(--bad)}.b-info{background:var(--infobg);color:var(--info)}.b-gray{background:#eee;color:#555}
+.ins{display:flex;gap:10px;padding:8px 0;border-bottom:1px solid #f0eef7}.ins:last-child{border:0}
+.ins b{display:block}.ins .ic{width:22px;height:22px;border-radius:50%;flex:none;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700}
+.ic.good{background:var(--goodbg);color:var(--good)}.ic.warn{background:var(--warnbg);color:var(--warn)}.ic.bad{background:var(--badbg);color:var(--bad)}.ic.info{background:var(--infobg);color:var(--info)}
+.fun{display:grid;grid-template-columns:150px 1fr 90px;gap:8px;align-items:center;margin:5px 0}
+.fun .t{background:#ece9f7;border-radius:4px;height:22px;position:relative}.fun .t i{display:block;height:100%;background:var(--blue);border-radius:4px;min-width:2px}
+.fun .t span{position:absolute;left:8px;top:2px;font-size:12px;font-weight:600}
+.fun small{color:var(--ink2);text-align:right}
+.note{color:var(--ink2);font-size:12px}
+.muted{color:var(--ink2)}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end;margin-bottom:10px}
+.tip{position:fixed;background:#222;color:#fff;border-radius:6px;padding:6px 9px;font-size:12px;pointer-events:none;z-index:50;display:none;white-space:nowrap}
+/* chat */
+#chatHead{padding:10px 14px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center}
+#chatHead b{color:var(--brand)}
+#msgs{flex:1;overflow:auto;padding:12px;display:flex;flex-direction:column;gap:10px;background:#faf9fe}
+.m{max-width:94%;padding:8px 11px;border-radius:10px;white-space:pre-wrap;word-wrap:break-word}
+.m.u{align-self:flex-end;background:var(--brand);color:#fff}.m.a{align-self:flex-start;background:#fff;border:1px solid var(--line)}
+.m small{display:block;color:var(--ink2);margin-top:6px;font-size:11px}
+.prop{background:#fff;border:1px solid var(--brand2);border-radius:10px;padding:10px;align-self:stretch}
+.prop h4{margin:0 0 4px;font-size:13px}.prop .r{display:flex;gap:8px;margin-top:8px}
+#chips{padding:6px 10px;display:flex;gap:6px;flex-wrap:wrap;border-top:1px solid var(--line)}
+#chips button{font-size:12px;padding:3px 9px;border-radius:14px}
+#chatForm{display:flex;gap:6px;padding:10px;border-top:1px solid var(--line)}
+#chatForm input{flex:1}
+.hide{display:none}
+.modal{position:fixed;inset:0;background:#0006;display:flex;align-items:center;justify-content:center;z-index:20}.modal>div{background:#fff;border-radius:10px;padding:18px;width:min(520px,92vw);max-height:90vh;overflow:auto}
+.modal label{display:block;margin:8px 0 2px;font-size:12px;color:var(--ink2)}.modal input,.modal select,.modal textarea{width:100%}
+@media(max-width:1100px){.layout{flex-direction:column}aside{width:100%;position:static;height:560px}}
+</style>
+</head>
+<body>
+<header>
+  <h1>CampusFest Growth Center<small>Sponsorship cash &middot; Challenge B &middot; synthetic 2025 data</small></h1>
+  <div class="sp"></div>
+  <label class="f">As-of date (end of day IST)
+    <span><input type="date" id="asOf" min="2025-01-15" max="2025-04-20" value="2025-04-20"> <select id="preset"><option value="">Presets</option><option value="2025-02-28">28 Feb (early)</option><option value="2025-03-14">14 Mar (before revised plan)</option><option value="2025-03-31">31 Mar (pre-fest)</option><option value="2025-04-11">11 Apr (day before fest)</option><option value="2025-04-20">20 Apr (latest data)</option></select></span>
+  </label>
+  <button id="btnExport">Export changes</button>
+  <button id="btnImport">Import</button>
+  <button id="btnReset" class="danger">Reset to original data</button>
+  <input type="file" id="fileImport" accept="application/json" class="hide">
+</header>
+<div class="layout">
+  <main>
+    <nav class="tabs" id="tabs"></nav>
+    <div id="view"></div>
+  </main>
+  <aside>
+    <div id="chatHead"><b>Growth Analyst</b><span class="note" id="mode">checking...</span></div>
+    <div id="msgs"></div>
+    <div id="chips"></div>
+    <form id="chatForm"><input id="chatIn" placeholder="Ask about campaigns, funnel, targets..." autocomplete="off"><button class="p" id="send">Send</button></form>
+  </aside>
+</div>
+<div class="tip" id="tip"></div>
+<div id="modalRoot"></div>
+<script src="lib/engine.js"></script>
+<script src="lib/copilot.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

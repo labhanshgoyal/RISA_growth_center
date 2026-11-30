@@ -1,0 +1,7 @@
+{
+  "name": "campusfest-growth-center",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": { "test": "node tests/test_engine.js && node tests/test_copilot.js && node tests/test_api.js", "dev": "node dev-server.js" },
+  "engines": { "node": ">=18" }
+}
